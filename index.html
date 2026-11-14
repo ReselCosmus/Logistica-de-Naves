@@ -338,7 +338,7 @@
         <h3>👑 Gestión de usuarios y créditos</h3>
         <p class="admin-desc">
           Añade o quita créditos a cualquier usuario. También puedes gestionar su inventario
-          pulsando <b>📦 Ver inventario</b> y eliminar naves concretas.
+          pulsando <b>📦 Ver inventario</b> y aumentar o reducir la cantidad de naves concretas.
         </p>
         <div class="admin-resumen" id="adminResumen"></div>
         <div id="listaUsuarios"></div>
@@ -347,7 +347,7 @@
       <div class="panel">
         <h3>🛰 Gestión del catálogo</h3>
         <p class="admin-desc">
-          Reduce el stock de una nave en venta o elimínala por completo del catálogo.
+          Aumenta o reduce el stock de cualquier nave en venta, o elimínala por completo del catálogo.
           Los inventarios de los usuarios que ya la compraron no se verán afectados.
         </p>
         <div id="listaCatalogoAdmin"></div>
@@ -364,22 +364,33 @@
 
     <!-- FORM NAVE (solo empresa) -->
     <section id="seccionFormNave" class="panel oculto">
-      <h3>➕ Añadir nave al catálogo</h3>
+      <h3>➕ Añadir nave / vehículo al catálogo</h3>
       <form id="formNave" class="grid-form">
-        <label>Nombre de la nave *
+        <label>Nombre *
           <input id="naveNombre" type="text" required maxlength="60" placeholder="Ej: Halcón Estelar">
         </label>
         <label>Categoría *
           <select id="naveCategoria" required>
             <option value="">-- Selecciona --</option>
-            <option value="Caza">Caza</option>
-            <option value="Corbeta">Corbeta</option>
-            <option value="Fragata">Fragata</option>
-            <option value="Crucero ligero">Crucero ligero</option>
-            <option value="Crucero pesado">Crucero pesado</option>
-            <option value="Carguero ligero">Carguero ligero</option>
-            <option value="Carguero mediano">Carguero mediano</option>
-            <option value="Carguero grande">Carguero grande</option>
+            <optgroup label="Naves">
+              <option value="Caza">Caza</option>
+              <option value="Corbeta">Corbeta</option>
+              <option value="Fragata">Fragata</option>
+              <option value="Crucero ligero">Crucero ligero</option>
+              <option value="Crucero pesado">Crucero pesado</option>
+              <option value="Carguero ligero">Carguero ligero</option>
+              <option value="Carguero mediano">Carguero mediano</option>
+              <option value="Carguero grande">Carguero grande</option>
+            </optgroup>
+            <optgroup label="Vehículos">
+              <option value="Speeder">Speeder</option>
+              <option value="Vehículo ligero">Vehículo ligero</option>
+              <option value="Vehículo de transporte">Vehículo de transporte</option>
+              <option value="Vehículo pesado">Vehículo pesado</option>
+            </optgroup>
+            <optgroup label="Otros">
+              <option value="Droide">Droide</option>
+            </optgroup>
           </select>
         </label>
         <label>Precio (créditos) *
@@ -398,7 +409,7 @@
           <textarea id="naveDescripcion" rows="3" required maxlength="600"
             placeholder="Blindaje, armamento, velocidad, motores..."></textarea>
         </label>
-        <button class="btn primario full" type="submit">Publicar nave</button>
+        <button class="btn primario full" type="submit">Publicar en el catálogo</button>
         <p id="msgNave" class="msg full"></p>
       </form>
     </section>
@@ -481,8 +492,13 @@ const ADMIN_PASS = String.fromCharCode(..._AP.map(c => c ^ _K));
 
 const DINERO_INICIAL = 0;
 const CATEGORIAS = [
+  // Naves
   'Caza','Corbeta','Fragata','Crucero ligero','Crucero pesado',
-  'Carguero ligero','Carguero mediano','Carguero grande'
+  'Carguero ligero','Carguero mediano','Carguero grande',
+  // Vehículos
+  'Speeder','Vehículo ligero','Vehículo de transporte','Vehículo pesado',
+  // Otros
+  'Droide'
 ];
 const ROOT = 'logistica_naves';
 
@@ -747,7 +763,7 @@ $('formNave').addEventListener('submit', async function(e){
   try {
     await set(ref(db, ROOT + '/naves/' + nave.id), nave);
     $('formNave').reset();
-    msg(out, '✅ Nave publicada en el catálogo.', 'ok');
+    msg(out, '✅ Publicado en el catálogo.', 'ok');
     setTimeout(() => msg(out, ''), 4000);
   } catch (err) {
     msg(out, '❌ Error al publicar: ' + err.message, 'error');
@@ -1196,11 +1212,14 @@ function renderAdmin(){
                 <div class="inv-meta">Tiene: <b>${fmtNum(it.cantidad)}</b> · Precio: ${fmtNum(it.precio)} cr</div>
               </div>
               <div class="inv-acciones">
-                <input type="number" min="1" max="${it.cantidad}" value="1"
+                <input type="number" min="1" value="1"
                        data-admin-inv-input="${esc(it.id)}">
+                <button class="btn oro mini"
+                        data-admin-add-inv="${esc(it.id)}"
+                        data-admin-inv-user="${esc(u.usuario)}">➕ Aumentar</button>
                 <button class="btn peligro mini"
                         data-admin-del-inv="${esc(it.id)}"
-                        data-admin-inv-user="${esc(u.usuario)}">🗑 Eliminar</button>
+                        data-admin-inv-user="${esc(u.usuario)}">➖ Reducir</button>
               </div>
             </div>
           `).join('')
@@ -1244,8 +1263,9 @@ function renderAdmin(){
           <div class="inv-meta">Precio: ${fmtNum(n.precio)} cr · Stock: <b>${fmtNum(n.stock)}</b></div>
         </div>
         <div class="usuario-add">
-          <input type="number" min="1" max="${Math.max(n.stock, 1)}" value="1" data-stock-input="${esc(n.id)}">
-          <button class="btn peligro mini" data-reduce-stock="${esc(n.id)}" ${n.stock <= 0 ? 'disabled' : ''}>🗑 Reducir stock</button>
+          <input type="number" min="1" value="1" data-stock-input="${esc(n.id)}">
+          <button class="btn oro mini" data-add-stock="${esc(n.id)}">➕ Aumentar</button>
+          <button class="btn peligro mini" data-reduce-stock="${esc(n.id)}" ${n.stock <= 0 ? 'disabled' : ''}>➖ Reducir</button>
           <button class="btn peligro mini" data-delete-ship="${esc(n.id)}">🗑 Eliminar nave</button>
         </div>
       </div>
@@ -1276,7 +1296,7 @@ function renderAdmin(){
 }
 
 /* ============================================================
-   ADMIN: acciones
+   ADMIN: acciones de créditos
    ============================================================ */
 async function adminAgregar(user, cant){
   cant = Math.floor(Number(cant));
@@ -1304,6 +1324,23 @@ async function adminQuitar(user, cant){
   } catch (err) { toast('❌ ' + err.message, 'error'); }
 }
 
+/* ============================================================
+   ADMIN: aumentar/reducir inventario de usuario
+   ============================================================ */
+async function adminAumentarInv(user, invId, cant){
+  cant = Math.floor(Number(cant));
+  if (!(cant >= 1)) return toast('Cantidad inválida', 'error');
+  const u = usuariosDB[user];
+  if (!u) return toast('Usuario no encontrado', 'error');
+  const item = (u.inventario || {})[invId];
+  if (!item) return toast('Ese usuario no tiene esa nave', 'error');
+  try {
+    await update(ref(db, ROOT + '/usuarios/' + user + '/inventario/' + invId),
+      { cantidad: (item.cantidad || 0) + cant });
+    toast(`➕ Añadidas ${cant} × ${item.nombre} a ${user}`, 'ok');
+  } catch (err) { toast('❌ ' + err.message, 'error'); }
+}
+
 async function adminEliminarInv(user, invId, cant){
   cant = Math.floor(Number(cant));
   if (!(cant >= 1)) return toast('Cantidad inválida', 'error');
@@ -1312,12 +1349,26 @@ async function adminEliminarInv(user, invId, cant){
   const item = (u.inventario || {})[invId];
   if (!item) return toast('Ese usuario no tiene esa nave', 'error');
   if (cant > item.cantidad) return toast(`Solo tiene ${item.cantidad} unidades`, 'error');
-  if (!confirm(`¿Eliminar ${cant} × ${item.nombre} del inventario de ${user}?`)) return;
+  if (!confirm(`¿Reducir ${cant} × ${item.nombre} del inventario de ${user}?`)) return;
   try {
     const nuevaCant = item.cantidad - cant;
     if (nuevaCant <= 0) await remove(ref(db, ROOT + '/usuarios/' + user + '/inventario/' + invId));
     else await update(ref(db, ROOT + '/usuarios/' + user + '/inventario/' + invId), { cantidad: nuevaCant });
-    toast(`🗑 Eliminadas ${cant} × ${item.nombre} de ${user}`, 'ok');
+    toast(`➖ Reducidas ${cant} × ${item.nombre} de ${user}`, 'ok');
+  } catch (err) { toast('❌ ' + err.message, 'error'); }
+}
+
+/* ============================================================
+   ADMIN: aumentar/reducir stock del catálogo
+   ============================================================ */
+async function adminAumentarStock(naveId, cant){
+  cant = Math.floor(Number(cant));
+  if (!(cant >= 1)) return toast('Cantidad inválida', 'error');
+  const nave = navesDB[naveId];
+  if (!nave) return toast('Nave no encontrada', 'error');
+  try {
+    await update(ref(db, ROOT + '/naves/' + naveId), { stock: (nave.stock || 0) + cant });
+    toast(`➕ Stock aumentado: +${cant} de ${nave.nombre}`, 'ok');
   } catch (err) { toast('❌ ' + err.message, 'error'); }
 }
 
@@ -1329,7 +1380,7 @@ async function adminReducirStock(naveId, cant){
   if (nave.stock < cant) return toast(`Solo hay ${nave.stock} unidades en stock`, 'error');
   try {
     await update(ref(db, ROOT + '/naves/' + naveId), { stock: nave.stock - cant });
-    toast(`Stock reducido: -${cant} de ${nave.nombre}`, 'ok');
+    toast(`➖ Stock reducido: -${cant} de ${nave.nombre}`, 'ok');
   } catch (err) { toast('❌ ' + err.message, 'error'); }
 }
 
@@ -1360,7 +1411,8 @@ $('listaUsuarios').addEventListener('click', e => {
   const bAdd = e.target.closest('[data-add]');
   const bRem = e.target.closest('[data-remove]');
   const bTog = e.target.closest('[data-toggle-inv]');
-  const bDel = e.target.closest('[data-admin-del-inv]');
+  const bAddInv = e.target.closest('[data-admin-add-inv]');
+  const bDelInv = e.target.closest('[data-admin-del-inv]');
 
   if (bAdd){
     const u = bAdd.getAttribute('data-add');
@@ -1375,18 +1427,28 @@ $('listaUsuarios').addEventListener('click', e => {
     if (invAbiertos.has(u)) invAbiertos.delete(u);
     else invAbiertos.add(u);
     renderAdmin();
-  } else if (bDel){
-    const invId = bDel.getAttribute('data-admin-del-inv');
-    const u = bDel.getAttribute('data-admin-inv-user');
-    const inp = bDel.closest('.inv-acciones').querySelector('[data-admin-inv-input]');
+  } else if (bAddInv){
+    const invId = bAddInv.getAttribute('data-admin-add-inv');
+    const u = bAddInv.getAttribute('data-admin-inv-user');
+    const inp = bAddInv.closest('.inv-acciones').querySelector('[data-admin-inv-input]');
+    adminAumentarInv(u, invId, inp.value);
+  } else if (bDelInv){
+    const invId = bDelInv.getAttribute('data-admin-del-inv');
+    const u = bDelInv.getAttribute('data-admin-inv-user');
+    const inp = bDelInv.closest('.inv-acciones').querySelector('[data-admin-inv-input]');
     adminEliminarInv(u, invId, inp.value);
   }
 });
 
 $('listaCatalogoAdmin').addEventListener('click', e => {
+  const bAddStock = e.target.closest('[data-add-stock]');
   const bRed = e.target.closest('[data-reduce-stock]');
   const bDel = e.target.closest('[data-delete-ship]');
-  if (bRed){
+  if (bAddStock){
+    const id = bAddStock.getAttribute('data-add-stock');
+    const inp = bAddStock.closest('.usuario-add').querySelector('[data-stock-input]');
+    adminAumentarStock(id, inp.value);
+  } else if (bRed){
     const id = bRed.getAttribute('data-reduce-stock');
     const inp = bRed.closest('.usuario-add').querySelector('[data-stock-input]');
     adminReducirStock(id, inp.value);
