@@ -92,6 +92,7 @@
 
   .grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;align-items:end}
   .grid-form .full{grid-column:1/-1}
+  .grid-form .span-2{grid-column:span 2}
 
   /* ---------- FILTROS ---------- */
   .filtros-cat{
@@ -115,7 +116,7 @@
 
   .grid-naves{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:18px}
   .nave{background:#0d1728;border:1px solid var(--borde);border-radius:14px;overflow:hidden;
-        display:flex;flex-direction:column;transition:.25s}
+        display:flex;flex-direction:column;transition:.25s;cursor:pointer}
   .nave:hover{transform:translateY(-4px);border-color:var(--acento);box-shadow:0 14px 32px rgba(0,0,0,.55)}
   .nave-img{height:160px;background:#060b14;overflow:hidden}
   .nave-img img{width:100%;height:100%;object-fit:cover;display:block}
@@ -132,8 +133,14 @@
   .precio{color:var(--ok);font-weight:800}
   .stock{color:var(--suave);font-size:.76rem}
   .stock.agotado{color:var(--error);font-weight:800}
-  .nave-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  .nave-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
             font-size:.69rem;color:#64748b;margin-top:2px}
+  .nave-pie .acciones{display:flex;gap:5px;flex-wrap:wrap}
+
+  .mini-stats{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+  .mini-stat{font-size:.65rem;padding:2px 7px;border-radius:6px;
+             background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);
+             color:#cbd5e1;font-weight:800;white-space:nowrap}
 
   .compra-row{display:flex;gap:8px;align-items:center;margin-top:10px}
   .compra-row input{width:66px;padding:7px 8px;font-size:.8rem;text-align:center}
@@ -256,6 +263,54 @@
   .admin-catalogo-item:hover{border-color:var(--acento)}
   .admin-cat-info{flex:1;min-width:180px}
   .admin-cat-img{width:70px;height:52px;object-fit:cover;border-radius:6px;background:#060b14;flex-shrink:0}
+
+  /* ---------- MODAL ---------- */
+  .modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);
+    z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-card{
+    background:linear-gradient(160deg,#0f1c33,#0a1220);
+    border:1px solid var(--borde);border-radius:16px;padding:24px;
+    max-width:920px;width:100%;max-height:90vh;overflow-y:auto;
+    position:relative;box-shadow:0 30px 80px rgba(0,0,0,.7);
+  }
+  .modal-cerrar{
+    position:absolute;top:10px;right:14px;background:none;border:0;
+    color:var(--suave);font-size:1.7rem;cursor:pointer;line-height:1;
+    transition:.2s;font-family:inherit;
+  }
+  .modal-cerrar:hover{color:var(--error)}
+
+  .detalle-wrap{display:flex;gap:22px;flex-wrap:wrap}
+  .detalle-img{
+    width:100%;max-width:380px;height:auto;object-fit:cover;
+    border-radius:12px;border:1px solid var(--borde);background:#060b14;
+    align-self:flex-start;
+  }
+  .detalle-info{flex:1;min-width:240px}
+  .desc-full{
+    white-space:pre-wrap;line-height:1.6;color:#c8d4e4;font-size:.92rem;
+    background:#0a1424;border:1px solid var(--borde);border-radius:10px;
+    padding:12px 14px;margin-top:6px;
+  }
+  .stats-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;margin:14px 0;
+  }
+  .stat{background:#0a1424;border:1px solid var(--borde);border-radius:10px;padding:10px 12px}
+  .stat-label{font-size:.7rem;color:var(--suave);text-transform:uppercase;
+              letter-spacing:.5px;font-weight:800;margin-bottom:8px}
+  .stat-bar{height:8px;background:#16273f;border-radius:4px;overflow:hidden}
+  .stat-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#38bdf8);border-radius:4px}
+  .stat-val{font-size:1.05rem;font-weight:800;color:var(--acento);margin-left:6px}
+
+  @media (max-width: 640px){
+    .detalle-wrap{flex-direction:column}
+    .detalle-img{max-width:100%}
+    .modal-card{padding:18px}
+    .grid-form .span-2{grid-column:1/-1}
+  }
 
   /* ---------- TOAST ---------- */
   .toast{
@@ -391,6 +446,12 @@
             <optgroup label="Otros">
               <option value="Droide">Droide</option>
             </optgroup>
+            <optgroup label="Tropas">
+              <option value="Unidad de soldados">Unidad de soldados</option>
+            </optgroup>
+            <optgroup label="Armamento">
+              <option value="Arma">Arma</option>
+            </optgroup>
           </select>
         </label>
         <label>Precio (créditos) *
@@ -405,9 +466,35 @@
         <label>URL de la imagen *
           <input id="naveImagen" type="text" required placeholder="https://...">
         </label>
+
+        <!-- ATRIBUTOS OPCIONALES -->
+        <label>🔥 Poder de fuego (1-10)
+          <input id="navePoderFuego" type="number" min="1" max="10" step="1" placeholder="Opcional">
+        </label>
+        <label>🛡 Blindaje (1-10)
+          <input id="naveBlindaje" type="number" min="1" max="10" step="1" placeholder="Opcional">
+        </label>
+        <label>✨ Escudo (1-10)
+          <input id="naveEscudo" type="number" min="1" max="10" step="1" placeholder="Opcional">
+        </label>
+        <label>💨 Velocidad (1-10)
+          <input id="naveVelocidad" type="number" min="1" max="10" step="1" placeholder="Opcional">
+        </label>
+        <label>🎯 Rol
+          <select id="naveRol">
+            <option value="">-- Opcional --</option>
+            <option value="Combate">Combate</option>
+            <option value="Transporte">Transporte</option>
+            <option value="Exploración">Exploración</option>
+            <option value="Apoyo">Apoyo</option>
+            <option value="Logística">Logística</option>
+            <option value="Multipropósito">Multipropósito</option>
+          </select>
+        </label>
+
         <label class="full">Descripción *
-          <textarea id="naveDescripcion" rows="3" required maxlength="600"
-            placeholder="Blindaje, armamento, velocidad, motores..."></textarea>
+          <textarea id="naveDescripcion" rows="5" required maxlength="4000"
+            placeholder="Blindaje, armamento, velocidad, motores, historia, capacidades..."></textarea>
         </label>
         <button class="btn primario full" type="submit">Publicar en el catálogo</button>
         <p id="msgNave" class="msg full"></p>
@@ -442,7 +529,7 @@
     <!-- CATÁLOGO -->
     <section id="seccionCatalogo" class="panel oculto">
       <div class="barra-catalogo">
-        <h3>🛰 Catálogo de naves (<span id="contador">0</span>)</h3>
+        <h3>🛰 Catálogo (<span id="contador">0</span>)</h3>
         <input id="buscador" type="search" placeholder="🔍 Buscar por nombre, empresa o categoría...">
       </div>
       <div id="filtrosCategoria" class="filtros-cat"></div>
@@ -458,6 +545,14 @@
     </section>
 
   </main>
+</div>
+
+<!-- ==================== MODAL GENÉRICO (detalle / editar) ==================== -->
+<div id="modal" class="modal oculto">
+  <div class="modal-card">
+    <button class="modal-cerrar" id="modalCerrar" type="button" aria-label="Cerrar">×</button>
+    <div id="modalContenido"></div>
+  </div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -498,8 +593,13 @@ const CATEGORIAS = [
   // Vehículos
   'Speeder','Vehículo ligero','Vehículo de transporte','Vehículo pesado',
   // Otros
-  'Droide'
+  'Droide',
+  // Tropas
+  'Unidad de soldados',
+  // Armamento
+  'Arma'
 ];
+const ROLES = ['Combate','Transporte','Exploración','Apoyo','Logística','Multipropósito'];
 const ROOT = 'logistica_naves';
 
 const app = initializeApp(firebaseConfig);
@@ -523,8 +623,9 @@ const todoListo = () => usuariosListos && navesListos && adsListos;
 const fechaISO = () => new Date().toISOString();
 const fmtNum = n => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
-  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
-));
+  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+);
+const numOrNull = v => { const x = Number(v); return (Number.isFinite(x) && x > 0) ? x : null; };
 
 function hash(txt){
   let h = 5381;
@@ -616,7 +717,7 @@ $('tabRegistro').addEventListener('click', () => mostrarTab('registro'));
 function actualizarHintTipo(){
   const tipo = $('regTipo').value;
   $('hintTipo').textContent = tipo === 'empresa'
-    ? '🏭 Podrás publicar naves en el catálogo y crear anuncios.'
+    ? '🏭 Podrás publicar naves en el catálogo, editarlas y crear anuncios.'
     : '🛒 Podrás comprar naves del catálogo y ver tu inventario.';
 }
 $('regTipo').addEventListener('change', actualizarHintTipo);
@@ -729,6 +830,7 @@ function cerrarSesion(){
   filtroCategoria = 'todas';
   clearInterval(carruselTimer);
   carruselTimer = null;
+  cerrarModal();
 }
 $('btnSalir').addEventListener('click', cerrarSesion);
 
@@ -752,7 +854,13 @@ $('formNave').addEventListener('submit', async function(e){
     imagen: $('naveImagen').value.trim(),
     descripcion: $('naveDescripcion').value.trim(),
     vendedor: usuarioActual,
-    fecha: fechaISO()
+    fecha: fechaISO(),
+    // atributos opcionales (aditivos, no rompen nada)
+    poderFuego: numOrNull($('navePoderFuego').value),
+    blindaje:   numOrNull($('naveBlindaje').value),
+    escudo:     numOrNull($('naveEscudo').value),
+    velocidad:  numOrNull($('naveVelocidad').value),
+    rol:        $('naveRol').value || null
   };
 
   if (!nave.nombre || !nave.categoria || !nave.empresa || !nave.imagen || !nave.descripcion)
@@ -1012,6 +1120,40 @@ $('filtrosCategoria').addEventListener('click', e => {
 });
 
 /* ============================================================
+   HELPERS DE STATS
+   ============================================================ */
+function statsDe(n){
+  const arr = [];
+  if (Number(n.poderFuego)) arr.push({icon:'🔥', label:'Poder de fuego', val:Number(n.poderFuego)});
+  if (Number(n.blindaje))   arr.push({icon:'🛡', label:'Blindaje',       val:Number(n.blindaje)});
+  if (Number(n.escudo))     arr.push({icon:'✨', label:'Escudo',         val:Number(n.escudo)});
+  if (Number(n.velocidad))  arr.push({icon:'💨', label:'Velocidad',      val:Number(n.velocidad)});
+  return arr;
+}
+function renderMiniStats(n){
+  const arr = statsDe(n);
+  if (!arr.length) return '';
+  return `<div class="mini-stats">
+    ${arr.map(s => `<span class="mini-stat">${s.icon} ${s.val}</span>`).join('')}
+  </div>`;
+}
+function renderStatsBig(n){
+  const arr = statsDe(n);
+  if (!arr.length) return '';
+  return `<div class="stats-grid">
+    ${arr.map(s => `
+      <div class="stat">
+        <div class="stat-label">${s.icon} ${s.label}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="stat-bar" style="flex:1"><div class="stat-fill" style="width:${s.val*10}%"></div></div>
+          <span class="stat-val">${s.val}</span>
+        </div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+/* ============================================================
    CATÁLOGO
    ============================================================ */
 function renderNaves(){
@@ -1027,7 +1169,8 @@ function renderNaves(){
     naves = naves.filter(n =>
       n.nombre.toLowerCase().includes(filtroTexto) ||
       n.empresa.toLowerCase().includes(filtroTexto) ||
-      n.categoria.toLowerCase().includes(filtroTexto)
+      n.categoria.toLowerCase().includes(filtroTexto) ||
+      (n.rol && n.rol.toLowerCase().includes(filtroTexto))
     );
   }
 
@@ -1047,14 +1190,14 @@ function renderNaves(){
     else if (agotado) bloque = `<p class="propio" style="color:var(--error)">❌ Sin stock</p>`;
     else bloque = `
       <div class="compra-row">
-        <input type="number" class="cant-input" min="1" max="${n.stock}" value="1">
+        <input type="number" class="cant-input" min="1" max="${n.stock}" value="1" onclick="event.stopPropagation()">
         <button class="btn ${puede ? 'primario' : ''} mini" data-comprar="${esc(n.id)}" ${puede ? '' : 'disabled'}>
           ${puede ? '🛒 Comprar' : '💸 Sin saldo'}
         </button>
       </div>`;
 
     return `
-      <article class="nave">
+      <article class="nave" data-nave-id="${esc(n.id)}" title="Click para ver ficha completa">
         <div class="nave-img">
           <img src="${esc(n.imagen)}" alt="${esc(n.nombre)}" loading="lazy">
         </div>
@@ -1063,6 +1206,7 @@ function renderNaves(){
           <h4>${esc(n.nombre)}</h4>
           <p class="empresa">🏭 ${esc(n.empresa)}</p>
           <p class="desc">${esc(n.descripcion)}</p>
+          ${renderMiniStats(n)}
           <div class="datos">
             <span class="precio">💰 ${fmtNum(n.precio)} cr</span>
             <span class="stock ${agotado ? 'agotado' : ''}">
@@ -1072,7 +1216,11 @@ function renderNaves(){
           ${bloque}
           <div class="nave-pie">
             <span>Publicado por ${esc(n.vendedor)}</span>
-            ${propio ? `<button class="btn mini peligro" data-borrar="${esc(n.id)}">Eliminar</button>` : ''}
+            ${propio ? `
+              <div class="acciones">
+                <button class="btn mini" data-editar="${esc(n.id)}" title="Editar ficha">✏️ Editar</button>
+                <button class="btn mini peligro" data-borrar="${esc(n.id)}" title="Eliminar">🗑</button>
+              </div>` : ''}
           </div>
         </div>
       </article>`;
@@ -1081,31 +1229,210 @@ function renderNaves(){
   grid.querySelectorAll('img').forEach(img => {
     img.addEventListener('error', () => { img.src = PLACEHOLDER; }, { once: true });
   });
-
-  grid.querySelectorAll('[data-borrar]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-borrar');
-      if (!confirm('¿Eliminar esta nave del catálogo?\n(El stock desaparecerá y no se devuelve dinero)')) return;
-      try {
-        await remove(ref(db, ROOT + '/naves/' + id));
-        toast('Nave eliminada del catálogo', 'ok');
-      } catch (err) { toast('❌ Error: ' + err.message, 'error'); }
-    });
-  });
 }
 
+/* ============================================================
+   EVENTOS GRILLA (comprar / editar / borrar / abrir detalle)
+   ============================================================ */
 $('gridNaves').addEventListener('click', e => {
-  const btn = e.target.closest('[data-comprar]');
-  if (!btn) return;
-  const id = btn.getAttribute('data-comprar');
-  const input = btn.closest('.nave').querySelector('.cant-input');
-  comprar(id, input ? input.value : 1);
+  const bCompra = e.target.closest('[data-comprar]');
+  if (bCompra){
+    const id = bCompra.getAttribute('data-comprar');
+    const input = bCompra.closest('.nave').querySelector('.cant-input');
+    comprar(id, input ? input.value : 1);
+    return;
+  }
+
+  const bBorrar = e.target.closest('[data-borrar]');
+  if (bBorrar){
+    eliminarNavePropia(bBorrar.getAttribute('data-borrar'));
+    return;
+  }
+
+  const bEditar = e.target.closest('[data-editar]');
+  if (bEditar){
+    abrirModalEditar(bEditar.getAttribute('data-editar'));
+    return;
+  }
+
+  // Click en cualquier zona no interactiva de la tarjeta → detalle
+  const card = e.target.closest('.nave[data-nave-id]');
+  if (card && !e.target.closest('button, input, a')) {
+    abrirModalDetalle(card.getAttribute('data-nave-id'));
+  }
 });
+
+async function eliminarNavePropia(id){
+  const n = navesDB[id];
+  if (!n) return;
+  if (n.vendedor !== usuarioActual) return toast('No puedes eliminar esa nave', 'error');
+  if (!confirm('¿Eliminar esta nave del catálogo?\n(El stock desaparecerá y no se devuelve dinero)')) return;
+  try {
+    await remove(ref(db, ROOT + '/naves/' + id));
+    toast('Nave eliminada del catálogo', 'ok');
+  } catch (err) { toast('❌ Error: ' + err.message, 'error'); }
+}
 
 $('buscador').addEventListener('input', renderNaves);
 
 /* ============================================================
-   INVENTARIO (sin vender, solo eliminar)
+   MODAL: DETALLE COMPLETO
+   ============================================================ */
+function abrirModalDetalle(id){
+  const n = navesDB[id];
+  if (!n) return;
+  const agotado = Number(n.stock) <= 0;
+
+  $('modalContenido').innerHTML = `
+    <div class="detalle-wrap">
+      <img src="${esc(n.imagen)}" alt="${esc(n.nombre)}" class="detalle-img">
+      <div class="detalle-info">
+        <span class="tag">${esc(n.categoria)}</span>
+        <h2 style="color:#f1f5f9;margin:10px 0 4px;font-size:1.35rem;line-height:1.25">${esc(n.nombre)}</h2>
+        <p class="empresa" style="margin-bottom:10px">🏭 ${esc(n.empresa)}</p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <span class="precio" style="font-size:1.15rem">💰 ${fmtNum(n.precio)} cr</span>
+          <span class="stock ${agotado ? 'agotado' : ''}">
+            ${agotado ? '❌ Agotado' : '📦 Stock: ' + fmtNum(n.stock)}
+          </span>
+          ${n.rol ? `<span class="mini-stat">🎯 ${esc(n.rol)}</span>` : ''}
+        </div>
+        ${renderStatsBig(n)}
+        <h4 style="color:#cbd5e1;margin:14px 0 4px;font-size:.78rem;letter-spacing:1px">DESCRIPCIÓN COMPLETA</h4>
+        <p class="desc-full">${esc(n.descripcion || 'Sin descripción.')}</p>
+        <div class="nave-pie" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--borde)">
+          <span>Publicado por ${esc(n.vendedor)}</span>
+          ${n.fecha ? `<span>${new Date(n.fecha).toLocaleDateString('es-ES')}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+  const img = $('modalContenido').querySelector('.detalle-img');
+  if (img) img.addEventListener('error', () => { img.src = PLACEHOLDER; }, { once: true });
+  $('modal').classList.remove('oculto');
+}
+
+/* ============================================================
+   MODAL: EDITAR NAVE (solo dueño)
+   ============================================================ */
+function abrirModalEditar(id){
+  const n = navesDB[id];
+  if (!n) return;
+  if (n.vendedor !== usuarioActual) return toast('Solo puedes editar tus propias publicaciones', 'error');
+
+  $('modalContenido').innerHTML = `
+    <h3 style="margin:0 0 16px;color:var(--acento);letter-spacing:.5px">✏️ Editar ficha</h3>
+    <form id="formEditarNave" class="grid-form">
+      <label>Nombre *
+        <input id="editNombre" type="text" required maxlength="60" value="${esc(n.nombre)}">
+      </label>
+      <label>Categoría *
+        <select id="editCategoria" required>
+          ${CATEGORIAS.map(c => `<option value="${esc(c)}" ${c === n.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+        </select>
+      </label>
+      <label>Precio (créditos) *
+        <input id="editPrecio" type="number" min="0" step="1" required value="${Number(n.precio)}">
+      </label>
+      <label>Stock *
+        <input id="editStock" type="number" min="0" step="1" required value="${Number(n.stock)}">
+      </label>
+      <label>Empresa vendedora *
+        <input id="editEmpresa" type="text" required maxlength="60" value="${esc(n.empresa)}">
+      </label>
+      <label>URL imagen *
+        <input id="editImagen" type="text" required value="${esc(n.imagen)}">
+      </label>
+      <label>🔥 Poder de fuego (1-10)
+        <input id="editPoderFuego" type="number" min="1" max="10" step="1" value="${n.poderFuego || ''}">
+      </label>
+      <label>🛡 Blindaje (1-10)
+        <input id="editBlindaje" type="number" min="1" max="10" step="1" value="${n.blindaje || ''}">
+      </label>
+      <label>✨ Escudo (1-10)
+        <input id="editEscudo" type="number" min="1" max="10" step="1" value="${n.escudo || ''}">
+      </label>
+      <label>💨 Velocidad (1-10)
+        <input id="editVelocidad" type="number" min="1" max="10" step="1" value="${n.velocidad || ''}">
+      </label>
+      <label>🎯 Rol
+        <select id="editRol">
+          <option value="">-- Sin rol --</option>
+          ${ROLES.map(r => `<option value="${esc(r)}" ${r === n.rol ? 'selected' : ''}>${esc(r)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="full">Descripción *
+        <textarea id="editDescripcion" rows="6" required maxlength="4000">${esc(n.descripcion)}</textarea>
+      </label>
+      <div class="full" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn" id="btnCancelarEdit">Cancelar</button>
+        <button type="submit" class="btn primario">💾 Guardar cambios</button>
+      </div>
+      <p id="msgEditar" class="msg full"></p>
+    </form>
+  `;
+
+  $('modalContenido').querySelector('#btnCancelarEdit').addEventListener('click', cerrarModal);
+  $('modalContenido').querySelector('#formEditarNave').addEventListener('submit', async e => {
+    e.preventDefault();
+    await guardarEdicionNave(id);
+  });
+
+  $('modal').classList.remove('oculto');
+}
+
+async function guardarEdicionNave(id){
+  const n = navesDB[id];
+  if (!n || n.vendedor !== usuarioActual){
+    return msg($('msgEditar'), 'No tienes permiso para editar esta nave.', 'error');
+  }
+
+  const datos = {
+    nombre:      $('editNombre').value.trim(),
+    categoria:   $('editCategoria').value,
+    precio:      Number($('editPrecio').value),
+    stock:       Number($('editStock').value),
+    empresa:     $('editEmpresa').value.trim(),
+    imagen:      $('editImagen').value.trim(),
+    descripcion: $('editDescripcion').value.trim(),
+    poderFuego:  numOrNull($('editPoderFuego').value),
+    blindaje:    numOrNull($('editBlindaje').value),
+    escudo:      numOrNull($('editEscudo').value),
+    velocidad:   numOrNull($('editVelocidad').value),
+    rol:         $('editRol').value || null
+  };
+
+  if (!datos.nombre || !datos.categoria || !datos.empresa || !datos.imagen || !datos.descripcion)
+    return msg($('msgEditar'), 'Completa todos los campos obligatorios.', 'error');
+  if (!(datos.precio >= 0) || !(datos.stock >= 0))
+    return msg($('msgEditar'), 'Precio y stock deben ser números válidos.', 'error');
+
+  try {
+    await update(ref(db, ROOT + '/naves/' + id), datos);
+    toast('✅ Ficha actualizada correctamente', 'ok');
+    cerrarModal();
+  } catch (err) {
+    msg($('msgEditar'), '❌ Error al guardar: ' + err.message, 'error');
+  }
+}
+
+/* ============================================================
+   MODAL: cierre
+   ============================================================ */
+function cerrarModal(){
+  $('modal').classList.add('oculto');
+  $('modalContenido').innerHTML = '';
+}
+$('modalCerrar').addEventListener('click', cerrarModal);
+$('modal').addEventListener('click', e => {
+  if (e.target === $('modal')) cerrarModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('modal').classList.contains('oculto')) cerrarModal();
+});
+
+/* ============================================================
+   INVENTARIO
    ============================================================ */
 function renderInventario(){
   const cont = $('inventario');
@@ -1212,8 +1539,7 @@ function renderAdmin(){
                 <div class="inv-meta">Tiene: <b>${fmtNum(it.cantidad)}</b> · Precio: ${fmtNum(it.precio)} cr</div>
               </div>
               <div class="inv-acciones">
-                <input type="number" min="1" value="1"
-                       data-admin-inv-input="${esc(it.id)}">
+                <input type="number" min="1" value="1" data-admin-inv-input="${esc(it.id)}">
                 <button class="btn oro mini"
                         data-admin-add-inv="${esc(it.id)}"
                         data-admin-inv-user="${esc(u.usuario)}">➕ Aumentar</button>
@@ -1296,7 +1622,7 @@ function renderAdmin(){
 }
 
 /* ============================================================
-   ADMIN: acciones de créditos
+   ADMIN: créditos
    ============================================================ */
 async function adminAgregar(user, cant){
   cant = Math.floor(Number(cant));
@@ -1325,7 +1651,7 @@ async function adminQuitar(user, cant){
 }
 
 /* ============================================================
-   ADMIN: aumentar/reducir inventario de usuario
+   ADMIN: inventario de usuarios
    ============================================================ */
 async function adminAumentarInv(user, invId, cant){
   cant = Math.floor(Number(cant));
@@ -1359,7 +1685,7 @@ async function adminEliminarInv(user, invId, cant){
 }
 
 /* ============================================================
-   ADMIN: aumentar/reducir stock del catálogo
+   ADMIN: stock del catálogo
    ============================================================ */
 async function adminAumentarStock(naveId, cant){
   cant = Math.floor(Number(cant));
